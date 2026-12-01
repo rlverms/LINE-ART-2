@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LINE ART MAKER</title>
+<style>
+:root{--bg:#ffffff;--ink:#161512;--sub:#7a7568;--line:#161512;--stage:#f2f2f2;--accent:#ee5a9b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151513;--ink:#f1ecdf;--sub:#8f8a7c;--line:#f1ecdf;--stage:#24231f;--accent:#ff7eb0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#151513;--ink:#f1ecdf;--sub:#8f8a7c;--line:#f1ecdf;--stage:#24231f;--accent:#ff7eb0;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;padding:clamp(18px,4vw,48px)}
+.wrap{max-width:1100px;margin:0 auto}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:26px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+h1{margin:0;font:700 clamp(28px,5.5vw,52px)/1 "Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;letter-spacing:.06em}
+h1 i{color:var(--accent);font-style:normal}
+.tag{font:12px "Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;letter-spacing:.1em;color:var(--sub);text-transform:uppercase}
+.mono{font:12px "Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+button,select{font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:0;padding:10px 20px;cursor:pointer;transition:background .15s,color .15s}
+button:hover:not(:disabled),select:hover{background:var(--ink);color:var(--bg)}
+button.primary{background:var(--ink);color:var(--bg)}
+button.primary:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.35;cursor:default}
+.chk{display:flex;gap:8px;align-items:center;cursor:pointer;margin-left:auto}
+.chk input{accent-color:var(--accent);width:16px;height:16px}
+.hint{color:var(--sub);font-size:13px;margin:12px 0 0}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:6px 48px;margin-top:22px}
+.sl{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px;padding:8px 0}
+.sl span{font-size:13px;color:var(--sub)}
+.sl output{font:13px "Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;color:var(--ink)}
+.sl input{grid-column:1/-1;margin-top:6px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:16px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--line)}
+input[type=range]::-moz-range-track{height:1px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);margin-top:-7px;border:0}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);border:0}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:clamp(18px,3vw,40px);margin-top:34px}
+.cap{display:flex;gap:10px;align-items:baseline;margin-bottom:10px}
+.cap b{font:700 20px "Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;color:var(--accent)}
+.stage{background:var(--stage);min-height:240px;display:flex;align-items:center;justify-content:center;padding:clamp(14px,3vw,34px);border:1px solid var(--line)}
+.stage img,.stage canvas{max-width:100%;height:auto;display:block}
+#orig{box-shadow:0 0 0 8px #fff}
+#res{filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between}
+body.drag .panels{outline:2px dashed var(--accent);outline-offset:10px}
+@media (max-width:760px){.panels,.sliders{grid-template-columns:1fr}.chk{margin-left:0}}
+[hidden]{display:none!important}
+
+/* GPT image generator — separate workspace */
+.mode-tabs{display:flex;gap:8px;margin:-5px 0 24px;flex-wrap:wrap}
+.mode-tabs button{font-weight:650;border-radius:5px;padding:10px 18px}
+.mode-tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.gpt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:stretch}
+.gpt-card{border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);border-radius:14px;padding:24px;min-width:0;background:var(--bg)}
+.gpt-form{display:grid;gap:15px;align-content:start}
+.gpt-field{display:grid;gap:7px;min-width:0}
+.gpt-field label,.gpt-label{font-size:14px;font-weight:650}
+.gpt-form input:not([type=file]),.gpt-form textarea,.gpt-form select{width:100%;min-width:0;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:7px;background:var(--bg);color:var(--ink);padding:11px 12px;font:inherit;font-size:14px}
+.gpt-form textarea{resize:vertical;min-height:142px;line-height:1.65}
+.gpt-form input:focus,.gpt-form textarea:focus,.gpt-form select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.gpt-key-row{display:flex;gap:8px}.gpt-key-row button{white-space:nowrap;border-radius:7px;padding:8px 12px;font-size:13px}
+.gpt-note{background:color-mix(in srgb,var(--accent) 9%,var(--bg));color:var(--ink);font-size:12px;line-height:1.65;padding:11px 13px;border-radius:7px;margin:0;overflow-wrap:anywhere}
+.gpt-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gpt-form input[type=file]{font:inherit;font-size:12px;width:100%;color:var(--ink)}
+.gpt-form input[type=file]::file-selector-button{font:inherit;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);padding:6px 10px;cursor:pointer;margin-right:8px}
+.gpt-form a{color:var(--ink);text-underline-offset:3px}
+.gpt-ref{display:flex;gap:12px;align-items:center;min-width:0}.gpt-ref img{width:64px;height:64px;object-fit:contain;background:var(--stage);border-radius:6px}.gpt-ref span{font-size:12px;overflow-wrap:anywhere;flex:1}.gpt-ref button{padding:5px 10px;border-radius:4px;font-size:12px}
+.gpt-generate{width:100%;border-radius:7px;background:var(--ink);color:var(--bg);font-weight:700;padding:13px 12px}.gpt-generate:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:#fff}
+.gpt-preview{display:flex;flex-direction:column;gap:16px;min-height:580px}
+.gpt-preview-stage{display:flex;flex:1;min-height:360px;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;overflow:hidden}
+.gpt-preview-stage img{display:block;width:auto;max-width:100%;max-height:730px;object-fit:contain;min-width:0}
+.gpt-empty-icon{font-size:36px;line-height:1;color:var(--accent)}
+.gpt-empty{display:grid;gap:8px;justify-items:center;padding:16px}.gpt-empty strong{font-size:17px}.gpt-empty p{font-size:13px;color:var(--sub);margin:0}
+.gpt-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.gpt-actions button{flex:1;border-radius:6px;font-size:13px;padding:10px 12px;white-space:nowrap}
+.gpt-status{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}.gpt-status[data-error="true"]{color:#c23d52}.gpt-status:empty{display:none}
+.gpt-spinner{width:28px;height:28px;border:2px solid color-mix(in srgb,var(--accent) 25%,transparent);border-top-color:var(--accent);border-radius:50%;animation:gpt-spin .9s linear infinite}@keyframes gpt-spin{to{transform:rotate(360deg)}}
+@media(max-width:760px){.gpt-grid{grid-template-columns:1fr}.gpt-card{padding:18px}.gpt-preview{min-height:420px}.gpt-preview-stage{min-height:280px}}
+@media(max-width:380px){.gpt-two{grid-template-columns:1fr}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>LINE <i>ART</i> MAKER</h1>
+  <div class="tag">Photo → Single Line · Stamp</div>
+</header>
+
+<nav class="mode-tabs" role="tablist" aria-label="작업 모드">
+  <button type="button" id="tab-line" role="tab" aria-controls="line-workspace" aria-selected="true">라인아트 변환</button>
+  <button type="button" id="tab-gpt" role="tab" aria-controls="gpt-workspace" aria-selected="false" tabindex="-1">GPT 이미지 생성</button>
+</nav>
+<section id="line-workspace" role="tabpanel" aria-labelledby="tab-line">
+<div class="tools">
+  <button class="primary" id="open">사진 열기</button>
+  <select id="mode">
+    <option value="bold">선화 (굵고 또렷함)</option>
+    <option value="sketch">스케치 (사진용)</option>
+    <option value="fine">섬세한 선 (사진용)</option>
+  </select>
+  <button id="save" disabled>PNG 저장</button>
+  <label class="chk mono"><input type="checkbox" id="stamp" checked> 우표 테두리</label>
+</div>
+<p class="hint">사진을 화면에 끌어다 놓아도 돼요. 모든 처리는 내 브라우저 안에서만 이뤄져요.</p>
+<div class="sliders">
+  <div class="sl"><span>세부 조절 (민감도)</span><output id="o-sens">30</output><input type="range" id="sens" min="0" max="100" value="30"></div>
+  <div class="sl"><span>노이즈 제거</span><output id="o-noise">3</output><input type="range" id="noise" min="0" max="10" value="3"></div>
+  <div class="sl"><span>선 굵기</span><output id="o-thick">0</output><input type="range" id="thick" min="-3" max="8" value="0"></div>
+  <div class="sl"><span>테두리 크기</span><output id="o-border">7</output><input type="range" id="border" min="3" max="12" value="7"></div>
+</div>
+<input type="file" id="file" accept="image/*" hidden>
+<div class="panels">
+  <div><div class="cap"><b>01</b><span class="mono">원본</span></div><div class="stage"><img id="orig" alt="원본" hidden><span class="hint" id="empty">사진을 열거나 끌어다 놓으세요</span></div></div>
+  <div><div class="cap"><b>02</b><span class="mono">결과</span></div><div class="stage"><canvas id="res" hidden></canvas></div></div>
+</div>
+
+</section>
+<section id="gpt-workspace" role="tabpanel" aria-labelledby="tab-gpt" hidden>
+  <div class="gpt-grid">
+    <form id="gpt-form" class="gpt-card gpt-form" autocomplete="off">
+      <div class="gpt-field">
+        <label for="gpt-key">OpenAI API 키</label>
+        <div class="gpt-key-row"><input id="gpt-key" type="password" placeholder="sk-proj-..." autocomplete="off" spellcheck="false" required><button id="gpt-toggle-key" type="button" aria-pressed="false">보기</button><button id="gpt-clear-key" type="button">삭제</button></div>
+        <p class="gpt-note">개인용 테스트 기능입니다. 키는 파일이나 브라우저 저장소에 기록하지 않습니다. 요청 시 OpenAI로 직접 전송되며 요금이 부과됩니다. 공개 사이트에서는 실제 키를 입력하지 말고 서버 방식으로 연결하세요. <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">API 키 발급</a></p>
+      </div>
+      <div class="gpt-field"><label for="gpt-model">모델 ID</label><input id="gpt-model" list="gpt-models" value="gpt-image-2.6-flare" required spellcheck="false"><datalist id="gpt-models"><option value="gpt-image-2.6-flare"><option value="gpt-image-2.6-sunburst"><option value="gpt-image-2.5-flare"><option value="gpt-image-2.5-sunburst"><option value="gpt-image-2"><option value="chatgpt-image-latest"></datalist></div>
+      <div class="gpt-field"><label for="gpt-prompt">프롬프트</label><textarea id="gpt-prompt" placeholder="생성할 이미지의 형태, 색감, 구도, 스타일을 설명하세요." required></textarea></div>
+      <div class="gpt-field"><label for="gpt-file">참고 이미지 (선택)</label><input id="gpt-file" type="file" accept="image/png,image/jpeg,image/webp"><div id="gpt-reference" class="gpt-ref" hidden><img id="gpt-ref-img" alt="참고 이미지"><span id="gpt-ref-name"></span><button id="gpt-remove-ref" type="button">삭제</button></div><span class="hint" style="margin:0">첨부하면 참고 이미지를 바탕으로 생성·편집합니다.</span></div>
+      <div class="gpt-two">
+        <div class="gpt-field"><label for="gpt-size">이미지 비율</label><select id="gpt-size"><option value="1024x1024">1:1 정사각형</option><option value="1024x1536">2:3 세로형</option><option value="1536x1024">3:2 가로형</option><option value="1024x1280">4:5 세로형</option><option value="1280x1024">5:4 가로형</option><option value="auto">자동</option></select></div>
+        <div class="gpt-field"><label for="gpt-quality">품질</label><select id="gpt-quality"><option value="low">낮음</option><option value="medium" selected>중간</option><option value="high">높음</option><option value="auto">자동</option></select></div>
+      </div>
+      <button type="submit" id="gpt-generate" class="gpt-generate">✦ 이미지 생성</button>
+      <p id="gpt-status" class="gpt-status" role="status" aria-live="polite"></p>
+    </form>
+    <div class="gpt-card gpt-preview">
+      <div class="cap"><b>02</b><span class="mono">생성 결과</span></div>
+      <div class="gpt-preview-stage">
+        <div id="gpt-empty" class="gpt-empty"><span class="gpt-empty-icon">✧</span><strong>생성 이미지 미리보기</strong><p>완성된 이미지가 이곳에 표시됩니다.</p></div>
+        <div id="gpt-loading" class="gpt-empty" hidden><span class="gpt-spinner" aria-hidden="true"></span><strong>이미지 생성 중</strong><p>OpenAI에서 이미지를 생성하고 있습니다.</p></div>
+        <img id="gpt-result" alt="GPT 생성 이미지" hidden>
+      </div>
+      <div class="gpt-actions"><button id="gpt-save" type="button" disabled>PNG 저장</button><button id="gpt-to-line" type="button" disabled>라인아트로 변환</button><button id="gpt-reuse" type="button" disabled>참고 이미지로 사용</button></div>
+    </div>
+  </div>
+</section>
+<footer class="tag"><span>Line Art Maker</span><span>Made in your browser</span></footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let W=0,H=0,gray=null,timer=0,dl=null;
+try{ if(window.claude&&claude.use) claude.use("downloads").then(d=>{dl=d}).catch(()=>{}); }catch(e){}
+
+/* ---------- 이미지 불러오기 ---------- */
+function loadFile(f){
+  if(!f||!f.type.startsWith("image/"))return;
+  const url=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{
+    const s=Math.min(1,1200/Math.max(im.width,im.height));
+    W=Math.max(1,Math.round(im.width*s));H=Math.max(1,Math.round(im.height*s));
+    const c=document.createElement("canvas");c.width=W;c.height=H;
+    const x=c.getContext("2d",{willReadFrequently:true});
+    x.fillStyle="#fff";x.fillRect(0,0,W,H);x.drawImage(im,0,0,W,H);
+    const d=x.getImageData(0,0,W,H).data;gray=new Float32Array(W*H);
+    for(let i=0,j=0;i<gray.length;i++,j+=4)gray[i]=.299*d[j]+.587*d[j+1]+.114*d[j+2];
+    $("orig").src=url;$("orig").hidden=false;$("empty").hidden=true;
+    $("res").hidden=false;$("save").disabled=false;run();
+  };
+  im.src=url;
+}
+
+/* ---------- 블러 ---------- */
+function box(src,w,h,r){
+  const tmp=new Float32Array(w*h),out=new Float32Array(w*h),n=2*r+1;
+  for(let y=0;y<h;y++){const o=y*w;let s=0;
+    for(let i=-r;i<=r;i++)s+=src[o+Math.min(w-1,Math.max(0,i))];
+    for(let x=0;x<w;x++){tmp[o+x]=s/n;s+=src[o+Math.min(w-1,x+r+1)]-src[o+Math.max(0,x-r)];}}
+  for(let x=0;x<w;x++){let s=0;
+    for(let i=-r;i<=r;i++)s+=tmp[Math.min(h-1,Math.max(0,i))*w+x];
+    for(let y=0;y<h;y++){out[y*w+x]=s/n;s+=tmp[Math.min(h-1,y+r+1)*w+x]-tmp[Math.max(0,y-r)*w+x];}}
+  return out;
+}
+function gblur(a,s){
+  if(s<0.6)return a;
+  const r=Math.max(1,Math.round(s-0.3));let o=a;
+  for(let i=0;i<3;i++)o=box(o,W,H,r);
+  return o;
+}
+
+/* ---------- 작은 점(노이즈) 제거 ---------- */
+function removeSmall(m,min){
+  const n=m.length,seen=new Uint8Array(n),q=new Int32Array(n);
+  for(let s=0;s<n;s++){
+    if(!m[s]||seen[s])continue;
+    let h=0,t=0;q[t++]=s;seen[s]=1;
+    while(h<t){
+      const i=q[h++],x=i%W;
+      if(x>0&&m[i-1]&&!seen[i-1]){seen[i-1]=1;q[t++]=i-1}
+      if(x<W-1&&m[i+1]&&!seen[i+1]){seen[i+1]=1;q[t++]=i+1}
+      if(i>=W&&m[i-W]&&!seen[i-W]){seen[i-W]=1;q[t++]=i-W}
+      if(i<n-W&&m[i+W]&&!seen[i+W]){seen[i+W]=1;q[t++]=i+W}
+    }
+    if(t<min)for(let j=0;j<t;j++)m[q[j]]=0;
+  }
+}
+
+/* ---------- 선 추출 ----------
+   윤곽(에지)을 따는 방식이 아니라 "어두운 선 자체"를 면으로 가져와서
+   원본의 굵은 선이 이중선이 되지 않고 한 줄로 그대로 남아요. */
+function run(){
+  if(!gray)return;
+  const mode=$("mode").value,sens=+$("sens").value,noise=+$("noise").value,thick=+$("thick").value;
+  const n=W*H,k=Math.max(W,H)/1200,sig=noise*0.15*k,ink=new Uint8Array(n);
+  if(mode==="bold"){
+    const g=gblur(gray,sig),T=15+sens*1.5;           /* 어두운 픽셀 = 선 */
+    for(let i=0;i<n;i++)ink[i]=g[i]<T?1:0;
+  }else{
+    const fine=mode==="fine";                         /* 주변 평균보다 어두운 픽셀 = 선 */
+    const a=gblur(gray,(fine?0.8:1.4)*k+sig),b=gblur(gray,(fine?9:22)*k);
+    const eps=2+(100-sens)*0.35;
+    for(let i=0;i<n;i++)ink[i]=(b[i]-a[i])>eps?1:0;
+  }
+  const minA=noise*noise*1.6*k*k;
+  if(minA>1)removeSmall(ink,minA);
+
+  /* 굵기 조절 + 부드러운 가장자리 */
+  const f=new Float32Array(n);for(let i=0;i<n;i++)f[i]=ink[i];
+  const v=gblur(f,(1+Math.abs(thick)*0.35)*k);
+  const level=Math.min(0.75,Math.max(0.1,0.5-thick*0.055));
+  const art=document.createElement("canvas");art.width=W;art.height=H;
+  const ax=art.getContext("2d"),id=ax.createImageData(W,H),p=id.data;
+  for(let i=0,j=0;i<n;i++,j+=4){
+    const a=Math.min(1,Math.max(0,(v[i]-level)/0.22+0.5)),c=255-Math.round(235*a);
+    p[j]=p[j+1]=p[j+2]=c;p[j+3]=255;
+  }
+  ax.putImageData(id,0,0);
+  compose(art);
+}
+
+/* ---------- 우표 레이아웃 (균일한 톱니 테두리) ---------- */
+function compose(art){
+  const res=$("res"),L=Math.max(W,H);
+  if(!$("stamp").checked){
+    res.width=W;res.height=H;res.getContext("2d").drawImage(art,0,0);return;
+  }
+  const m=Math.round(L*(+$("border").value)/100),cw=W+2*m,ch=H+2*m;
+  res.width=cw;res.height=ch;
+  const c=res.getContext("2d");
+  c.fillStyle="#fff";c.fillRect(0,0,cw,ch);
+  c.drawImage(art,m,m);
+  const fr=m*0.62;
+  c.strokeStyle="#141414";c.lineWidth=Math.max(1.5,L*0.0022);
+  c.strokeRect(fr,fr,cw-2*fr,ch-2*fr);
+  const pitch=m*0.85,r=pitch*0.31;
+  const nx=Math.max(3,Math.round(cw/pitch)),ny=Math.max(3,Math.round(ch/pitch));
+  const sx=cw/nx,sy=ch/ny;
+  c.globalCompositeOperation="destination-out";c.fillStyle="#000";
+  const dot=(x,y)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()};
+  for(let i=0;i<nx;i++){dot((i+.5)*sx,0);dot((i+.5)*sx,ch)}
+  for(let j=0;j<ny;j++){dot(0,(j+.5)*sy);dot(cw,(j+.5)*sy)}
+  c.globalCompositeOperation="source-over";
+}
+
+/* ---------- 이벤트 ---------- */
+function later(){clearTimeout(timer);timer=setTimeout(run,60)}
+for(const id of ["sens","noise","thick","border"])
+  $(id).addEventListener("input",()=>{$("o-"+id).textContent=$(id).value;later()});
+$("mode").addEventListener("change",()=>{
+  const d=$("mode").value==="bold"?30:55;
+  $("sens").value=d;$("o-sens").textContent=d;run();
+});
+$("stamp").addEventListener("change",run);
+$("open").onclick=()=>$("file").click();
+$("file").onchange=e=>loadFile(e.target.files[0]);
+document.addEventListener("dragover",e=>{if($("line-workspace").hidden)return;e.preventDefault();document.body.classList.add("drag")});
+document.addEventListener("dragleave",e=>{if(!e.relatedTarget)document.body.classList.remove("drag")});
+document.addEventListener("drop",e=>{if($("line-workspace").hidden)return;e.preventDefault();document.body.classList.remove("drag");loadFile(e.dataTransfer.files[0])});
+$("save").onclick=()=>{
+  $("res").toBlob(async b=>{
+    if(!b)return;
+    if(dl){try{await dl.save({filename:"lineart.png",data:b})}catch(e){}return}
+    const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="lineart.png";a.click();
+  },"image/png");
+};
+</script>
+
+<script>
+(() => {
+  const el = id => document.getElementById(id);
+  const tabLine=el('tab-line'),tabGpt=el('tab-gpt');
+  const key=el('gpt-key'),form=el('gpt-form'),file=el('gpt-file'),result=el('gpt-result');
+  let reference=null,referenceURL=null,resultBlob=null,resultURL=null,busy=false;
+  function tab(name,focus=false){
+    const g=name==='gpt';
+    el('line-workspace').hidden=g;el('gpt-workspace').hidden=!g;
+    tabLine.setAttribute('aria-selected',String(!g));tabGpt.setAttribute('aria-selected',String(g));
+    tabLine.tabIndex=g?-1:0;tabGpt.tabIndex=g?0:-1;
+    if(focus)(g?tabGpt:tabLine).focus();
+  }
+  tabLine.onclick=()=>tab('line');tabGpt.onclick=()=>tab('gpt');
+  for(const t of [tabLine,tabGpt])t.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();tab(e.key==='Home'?'line':e.key==='End'?'gpt':t===tabLine?'gpt':'line',true)}});
+  function status(msg,error=false){const n=el('gpt-status');n.textContent=msg;n.dataset.error=String(error)}
+  el('gpt-toggle-key').onclick=()=>{const show=key.type==='password';key.type=show?'text':'password';el('gpt-toggle-key').textContent=show?'숨기기':'보기';el('gpt-toggle-key').setAttribute('aria-pressed',String(show))};
+  el('gpt-clear-key').onclick=()=>{key.value='';key.type='password';el('gpt-toggle-key').textContent='보기';el('gpt-toggle-key').setAttribute('aria-pressed','false');key.focus()};
+  window.addEventListener('pagehide',()=>{key.value=''});
+  function setReference(f){
+    if(f&&(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>=50*1024*1024)){status('참고 이미지는 50MB 미만의 PNG, JPG, WEBP 파일을 선택하세요.',true);return false}
+    if(referenceURL)URL.revokeObjectURL(referenceURL);
+    reference=f;referenceURL=f?URL.createObjectURL(f):null;
+    el('gpt-reference').hidden=!f;
+    if(f){el('gpt-ref-img').src=referenceURL;el('gpt-ref-name').textContent=f.name}else{el('gpt-ref-img').removeAttribute('src');el('gpt-ref-name').textContent=''}
+    status('');return true;
+  }
+  file.onchange=()=>{const f=file.files[0];if(f&&!setReference(f)){file.value='';}else if(!f)setReference(null)};
+  el('gpt-remove-ref').onclick=()=>{file.value='';setReference(null)};
+  el('gpt-reuse').onclick=()=>{if(resultBlob){file.value='';setReference(new File([resultBlob],'gpt-reference.png',{type:'image/png'}));el('gpt-prompt').focus()}};
+  el('gpt-to-line').onclick=()=>{if(resultBlob){tab('line',true);loadFile(new File([resultBlob],'gpt-image.png',{type:'image/png'}))}};
+  el('gpt-save').onclick=()=>{if(resultURL){const a=document.createElement('a');a.href=resultURL;a.download='gpt-image.png';a.click()}};
+  function setBusy(on){busy=on;el('gpt-generate').disabled=on;el('gpt-generate').textContent=on?'이미지 생성 중…':'✦ 이미지 생성';el('gpt-loading').hidden=!on;el('gpt-empty').hidden=on||!!resultBlob;result.hidden=on||!resultBlob;for(const id of ['gpt-save','gpt-to-line','gpt-reuse'])el(id).disabled=on||!resultBlob;form.setAttribute('aria-busy',String(on))}
+  function friendly(code,msg){
+    const lead=code===401?'API 키를 확인하세요.':code===403?'모델 접근 권한 또는 조직 인증을 확인하세요.':code===429?'API 사용량 한도 또는 결제 잔액을 확인하세요.':code===400?'모델 ID, 이미지 크기, 품질 또는 참고 이미지 설정을 확인하세요.':code===404?'모델 ID 또는 모델 접근 권한을 확인하세요.':code>=500?'OpenAI 서버 오류입니다. 잠시 후 다시 시도하세요.':'이미지 생성 요청에 실패했습니다.';
+    return lead+(msg?'\n'+msg:'');
+  }
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();if(busy)return;
+    const apiKey=key.value.trim(),model=el('gpt-model').value.trim(),prompt=el('gpt-prompt').value.trim();
+    if(!apiKey||!model||!prompt){status('API 키, 모델 ID, 프롬프트를 모두 입력하세요.',true);return}
+    if(!apiKey.startsWith('sk-')){status('OpenAI API 키 형식을 확인하세요. (sk-로 시작)',true);return}
+    const settings={model,prompt,size:el('gpt-size').value,quality:el('gpt-quality').value,n:1,output_format:'png'};
+    const ref=reference;let body,headers={Authorization:'Bearer '+apiKey};
+    if(ref){body=new FormData();for(const [k,v] of Object.entries(settings))body.append(k,String(v));body.append('image',ref,ref.name)}else{headers['Content-Type']='application/json';body=JSON.stringify(settings)}
+    status('OpenAI API에 요청을 전송했습니다.');setBusy(true);
+    try{
+      const response=await fetch('https://api.openai.com/v1/images/'+(ref?'edits':'generations'),{method:'POST',headers,body,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
+      const raw=await response.text();let data;try{data=JSON.parse(raw)}catch{throw new Error(friendly(response.status,'서버 응답을 읽을 수 없습니다.'))}
+      if(!response.ok)throw new Error(friendly(response.status,data.error?.message));
+      const encoded=data.data?.[0]?.b64_json;if(typeof encoded!=='string'||!encoded)throw new Error('응답에 생성 이미지가 없습니다. GPT Image 모델 ID를 확인하세요.');
+      const bytes=Uint8Array.from(atob(encoded),ch=>ch.charCodeAt(0));const blob=new Blob([bytes],{type:'image/png'});const nextURL=URL.createObjectURL(blob);
+      try{const test=new Image();test.src=nextURL;await test.decode()}catch{URL.revokeObjectURL(nextURL);throw new Error('생성 이미지 파일을 읽을 수 없습니다.')}
+      if(resultURL)URL.revokeObjectURL(resultURL);resultBlob=blob;resultURL=nextURL;result.src=resultURL;
+      status('이미지 생성 완료! PNG 저장 또는 라인아트 변환을 선택하세요.');
+    }catch(err){const msg=err instanceof TypeError?'네트워크 연결 또는 브라우저의 API 접근 제한(CORS)을 확인하세요. 직접 호출이 차단되면 백엔드 연결이 필요합니다.':String(err.message||err);status(msg.split(apiKey).join('[API 키 숨김]'),true)}finally{setBusy(false)}
+  });
+})();
+</script>
+
+</body>
+</html>
